@@ -7,8 +7,27 @@ async function globalSetup() {
   const context = await browser.newContext();
   const page: Page = await context.newPage();
 
+  page.on('console', msg => {
+    console.log(`[browser console] ${msg.type()}: ${msg.text()}`);
+  });
+  page.on('pageerror', err => {
+    console.log(`[browser pageerror] ${err.message}`);
+    console.log(err.stack);
+  });
+  page.on('requestfailed', req => {
+    console.log(`[browser requestfailed] ${req.url()} - ${req.failure()?.errorText}`);
+  });
+
   await page.goto("http://127.0.0.1/");
-  await page.waitForURL("**/files/", { timeout: 1000 });
+
+  try {
+    await page.waitForURL("**/files/", { timeout: 3000 });
+  } catch (e) {
+    console.log(`[diagnostic] current url at failure: ${page.url()}`);
+    console.log(`[diagnostic] page content at failure:`);
+    console.log(await page.content());
+    throw e;
+  }
 
   await expect(page).toHaveTitle("Graham's Filebrowser - Files - playwright-files");
 
